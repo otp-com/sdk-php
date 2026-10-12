@@ -4,6 +4,7 @@
 docs/Api/OTPApi.md
 docs/Api/VerificationsApi.md
 docs/Model/Channel.md
+docs/Model/Completion.md
 docs/Model/ErrorBody.md
 docs/Model/ErrorResponse.md
 docs/Model/OtpResponse.md
@@ -24,6 +25,7 @@ lib/Configuration.php
 lib/FormDataProcessor.php
 lib/HeaderSelector.php
 lib/Model/Channel.php
+lib/Model/Completion.php
 lib/Model/ErrorBody.php
 lib/Model/ErrorResponse.php
 lib/Model/ModelInterface.php
@@ -40,6 +42,7 @@ lib/Model/VerifyResponse.php
 lib/ObjectSerializer.php
 phpunit.xml.dist
 test/Api/VerificationsApiTest.php
+test/Model/CompletionTest.php
 test/Model/RecipientTypeTest.php
 test/Model/VerificationExchangeRequestTest.php
 test/Model/VerificationExchangeResponseTest.php
