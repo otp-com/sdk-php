@@ -66,6 +66,21 @@ address; which one is valid depends on the channels enabled for your app.
 
 Model constructors take the wire field names (`otp_id`, not `otpId`).
 
+### Pin a channel
+
+```php
+$sent = $otp->sendOtp(new SendRequest([
+    'recipient' => '+14155552671',
+    'channel' => \OtpCom\Sdk\Model\Channel::SMS,
+]));
+```
+
+Omit `channel` or pass `null` to let your routing choose, which is the recommended default. A pinned OTP is never
+moved by the automatic escalation, an unclicked WhatsApp link included, and a channel that is not
+enabled for the app and the recipient's country answers `409` (`ChannelNotEnabledError`) with no
+other channel tried. A resend without `channel` advances along the routing order even when the send
+was pinned, so pass `channel` again on each resend to stay on it.
+
 ### Retries that must not double-send
 
 Pass an idempotency key and a repeat of the same call replays the first response instead of sending
@@ -133,6 +148,8 @@ $current = $otp->getOtpStatus($sent->getOtpId());
 $current->getStatus(); // 'pending' | 'approved' | 'failed' | 'expired'
 ```
 
+An OTP that was not verified before `getExpiresAt()` reads `expired`.
+
 On `code` OTPs this is for reconciliation and support tooling, not a substitute for `verifyOtp`,
 which is what actually approves them. On `inbound` OTPs it is how you learn the approval without
 the webhook.
@@ -175,17 +192,19 @@ try {
 | Status | When |
 | --- | --- |
 | `401` | Missing or invalid API key, disabled app, or suspended company |
+| `402` | `InsufficientFundsError`: the balance does not cover the send |
+| `403` | The send was refused by a destination, client IP, app policy or account protection; the error `type` and message say which. Do not retry |
 | `404` | Unknown `otp_id` (also returned for another company's OTP, to avoid probing) |
-| `409` | No enabled channel, channel not enabled, resend not allowed, or idempotency-key conflict |
+| `409` | No enabled channel, channel not enabled (including a pinned `channel` that is not enabled for the app and the recipient's country: `ChannelNotEnabledError`, and no other channel is tried), resend not allowed, or idempotency-key conflict |
 | `422` | Request body failed validation |
-| `429` | Resend cooldown has not elapsed |
+| `429` | A rate limit, a daily cap, or (on resend) the cooldown has not elapsed; `Retry-After` gives the wait when present |
 
 ## Configuration
 
 ```php
 $config = Configuration::getDefaultConfiguration()
     ->setAccessToken(getenv('OTP_API_KEY'))          // required
-    ->setHost('https://api.otp.com/api/v1')          // default
+    ->setHost('https://api.otp.com')                 // default
     ->setUserAgent('acme-checkout/2.1');
 
 $client = new GuzzleHttp\Client(['timeout' => 10]);
